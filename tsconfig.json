@@ -4,6 +4,7 @@
     "module": "CommonJS",
     "rootDir": "src",
     "outDir": "dist",
+<<<<<<< HEAD
     "strict": false,
     "noImplicitAny": false,
     "strictNullChecks": false,
@@ -13,6 +14,25 @@
     "moduleResolution": "node",
     "resolveJsonModule": true,
     "allowSyntheticDefaultImports": true
+=======
+
+    "strict": true,
+    "noImplicitAny": true,
+    "strictNullChecks": true,
+    "strictBindCallApply": true,
+    "strictFunctionTypes": true,
+    "strictPropertyInitialization": true,
+
+    "esModuleInterop": true,
+    "forceConsistentCasingInFileNames": true,
+    "skipLibCheck": true,
+
+    "moduleResolution": "node",
+    "resolveJsonModule": true,
+
+    "allowSyntheticDefaultImports": true,
+    "isolatedModules": true
+>>>>>>> 556772c (Fix TypeScript build for Render)
   },
   "include": ["src"],
   "exclude": ["node_modules", "dist"]

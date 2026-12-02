@@ -2,6 +2,10 @@ import express, {
   Request,
   Response,
 } from "express";
+<<<<<<< HEAD
+=======
+// @ts-ignore
+>>>>>>> 556772c (Fix TypeScript build for Render)
 import cors from "cors";
 import dotenv from "dotenv";
 

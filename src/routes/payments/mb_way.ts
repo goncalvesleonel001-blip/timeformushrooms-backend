@@ -19,6 +19,10 @@ router.post("/create", async (req: express.Request, res: express.Response) => {
 
     return res.json({
       transaction_id: transaction.id,
+<<<<<<< HEAD
+=======
+      // @ts-ignore
+>>>>>>> 556772c (Fix TypeScript build for Render)
       mbway_code: transaction.mbway_code, // code envoyé à l'utilisateur
       status: transaction.status,
     });

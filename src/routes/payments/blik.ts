@@ -15,6 +15,10 @@ router.post("/create", async (req: express.Request, res: express.Response) => {
       return res.status(400).json({ error: "blik_code et amount requis" });
     }
 
+<<<<<<< HEAD
+=======
+    // @ts-ignore
+>>>>>>> 556772c (Fix TypeScript build for Render)
     const transaction = await createBlikTransaction(blik_code, amount);
 
     return res.json({

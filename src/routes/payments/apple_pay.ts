@@ -48,6 +48,10 @@ router.post("/confirm", async (req: express.Request, res: express.Response) => {
       return res.status(400).json({ error: "token et intent_id requis" });
     }
 
+<<<<<<< HEAD
+=======
+    // @ts-ignore
+>>>>>>> 556772c (Fix TypeScript build for Render)
     const payment = await stripe.paymentIntents.confirm(intent_id, {
       payment_method_data: {
         type: "card",
