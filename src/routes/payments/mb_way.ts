@@ -3,10 +3,6 @@ import { createMbWayTransaction, confirmMbWayTransaction } from "../../services/
 
 const router = express.Router();
 
-/**
- * 1️⃣ MB WAY → Créer une transaction
- * Flutter envoie : phone, amount
- */
 router.post("/create", async (req: express.Request, res: express.Response) => {
   try {
     const { phone, amount } = req.body;
@@ -15,15 +11,11 @@ router.post("/create", async (req: express.Request, res: express.Response) => {
       return res.status(400).json({ error: "phone et amount requis" });
     }
 
-    const transaction = await createMbWayTransaction(phone, amount);
+    const transaction: any = await createMbWayTransaction(phone, amount);
 
     return res.json({
       transaction_id: transaction.id,
-<<<<<<< HEAD
-=======
-      // @ts-ignore
->>>>>>> 556772c (Fix TypeScript build for Render)
-      mbway_code: transaction.mbway_code, // code envoyé à l'utilisateur
+      mbway_code: transaction.mbway_code,
       status: transaction.status,
     });
   } catch (error: any) {
@@ -32,10 +24,6 @@ router.post("/create", async (req: express.Request, res: express.Response) => {
   }
 });
 
-/**
- * 2️⃣ MB WAY → Confirmer une transaction
- * Flutter envoie : transaction_id
- */
 router.post("/confirm", async (req: express.Request, res: express.Response) => {
   try {
     const { transaction_id } = req.body;

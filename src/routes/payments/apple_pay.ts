@@ -3,15 +3,10 @@ import Stripe from "stripe";
 
 const router = express.Router();
 
-// Stripe client
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY as string, {
   apiVersion: "2024-06-20",
 });
 
-/**
- * 1️⃣ Apple Pay → Create PaymentIntent
- * Flutter envoie : amount, currency
- */
 router.post("/create-intent", async (req: express.Request, res: express.Response) => {
   try {
     const { amount, currency } = req.body;
@@ -23,7 +18,7 @@ router.post("/create-intent", async (req: express.Request, res: express.Response
     const intent = await stripe.paymentIntents.create({
       amount,
       currency,
-      payment_method_types: ["card"], // Apple Pay passe par Stripe Card
+      payment_method_types: ["card"],
     });
 
     return res.json({
@@ -36,10 +31,6 @@ router.post("/create-intent", async (req: express.Request, res: express.Response
   }
 });
 
-/**
- * 2️⃣ Apple Pay → Confirm PaymentIntent
- * Flutter envoie : token Apple Pay
- */
 router.post("/confirm", async (req: express.Request, res: express.Response) => {
   try {
     const { token, intent_id } = req.body;
@@ -48,16 +39,12 @@ router.post("/confirm", async (req: express.Request, res: express.Response) => {
       return res.status(400).json({ error: "token et intent_id requis" });
     }
 
-<<<<<<< HEAD
-=======
-    // @ts-ignore
->>>>>>> 556772c (Fix TypeScript build for Render)
     const payment = await stripe.paymentIntents.confirm(intent_id, {
       payment_method_data: {
         type: "card",
         card: { token },
       },
-    });
+    } as any);
 
     return res.json({
       status: payment.status,

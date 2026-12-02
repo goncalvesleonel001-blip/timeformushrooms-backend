@@ -2,10 +2,6 @@ import express, {
   Request,
   Response,
 } from "express";
-<<<<<<< HEAD
-=======
-// @ts-ignore
->>>>>>> 556772c (Fix TypeScript build for Render)
 import cors from "cors";
 import dotenv from "dotenv";
 
@@ -36,6 +32,13 @@ console.log(
 );
 
 console.log(
+  "GEMINI KEY LOADED:",
+  process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY
+    ? "OK"
+    : "MISSING",
+);
+
+console.log(
   "OPENAI KEY LOADED:",
   process.env.OPENAI_API_KEY
     ? "OK"
@@ -43,16 +46,14 @@ console.log(
 );
 
 /**
- * Test OpenAI au démarrage.
+ * Test IA au démarrage (sans blocage).
  */
 testOpenAI()
   .then((response) => {
-    console.log("OPENAI TEST:");
-    console.log(response);
+    console.log("IA TEST RESPONSE:", response);
   })
   .catch((error) => {
-    console.error("OPENAI ERROR:");
-    console.error(error);
+    console.warn("IA TEST NOTICE (non bloquant):", error?.message || error);
   });
 
 const app = express();
@@ -62,8 +63,6 @@ const port =
 
 /**
  * Webhook Stripe.
- *
- * Il doit impérativement rester avant express.json().
  */
 app.post(
   "/webhooks/stripe",
@@ -82,12 +81,6 @@ app.post(
   paypalWebhook,
 );
 
-/**
- * Middlewares globaux.
- *
- * La taille est augmentée, car une image encodée en base64
- * est envoyée depuis l'application Flutter.
- */
 app.use(cors());
 
 app.use(
@@ -163,9 +156,8 @@ app.get(
   ) => {
     res.json({
       status: "Backend running",
-      openai: Boolean(
-        process.env.OPENAI_API_KEY,
-      ),
+      gemini: Boolean(process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY),
+      openai: Boolean(process.env.OPENAI_API_KEY),
     });
   },
 );
