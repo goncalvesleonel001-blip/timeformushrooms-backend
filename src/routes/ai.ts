@@ -7,11 +7,12 @@ import {
   testOpenAI,
 } from "../services/openai_service";
 
+import { analyzeFauneWithGemini } from "../services/gemini_service";
+
 const router = Router();
 
 /**
- * Test simple de la connexion OpenAI.
- *
+ * Test simple de la connexion IA.
  * GET /ai/test
  */
 router.get(
@@ -33,7 +34,7 @@ router.get(
       const message =
         error instanceof Error
           ? error.message
-          : "Erreur inconnue pendant le test OpenAI.";
+          : "Erreur inconnue pendant le test IA.";
 
       res.status(500).json({
         success: false,
@@ -45,15 +46,7 @@ router.get(
 
 /**
  * Première analyse.
- *
  * POST /ai/analyze
- *
- * Corps attendu :
- * {
- *   "category": "Champignon",
- *   "description": "Trouvé sous un frêne",
- *   "imageBase64": "..."
- * }
  */
 router.post(
   "/analyze",
@@ -65,7 +58,7 @@ router.post(
       const category =
         typeof req.body.category === "string"
           ? req.body.category.trim()
-          : "";
+          : "Animaux";
 
       const description =
         typeof req.body.description === "string"
@@ -75,28 +68,44 @@ router.post(
       const imageBase64 =
         typeof req.body.imageBase64 === "string"
           ? req.body.imageBase64.trim()
-          : "";
+          : (typeof req.body.allImagesBase64 === "object" && Array.isArray(req.body.allImagesBase64) && req.body.allImagesBase64.length > 0
+              ? req.body.allImagesBase64[0]
+              : "");
 
-      if (category.length === 0) {
-        res.status(400).json({
-          success: false,
-          error: "La catégorie est obligatoire.",
-        });
-        return;
+      const geminiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY;
+
+      console.log(`[ANALYSE_ANIMAUX] 🌐 Route /ai/analyze appelée. Catégorie : '${category}'`);
+      console.log(`[ANALYSE_ANIMAUX] 🔑 Clé GEMINI_API_KEY présente : ${Boolean(geminiKey) ? 'OUI' : 'NON'}`);
+      console.log(`[ANALYSE_ANIMAUX] 🔑 Clé OPENAI_API_KEY présente : ${Boolean(process.env.OPENAI_API_KEY) ? 'OUI' : 'NON'}`);
+
+      // 🐾 UTILISATION PRIORITAIRE DE GEMINI 2.0 FLASH VISION POUR TOUTE ANALYSE FAUNE / VISUELLE
+      if (geminiKey || category.toLowerCase().includes("anim") || category.toLowerCase().includes("faun") || category.toLowerCase().includes("trace")) {
+        const geminiResult = await analyzeFauneWithGemini(category, description, imageBase64);
+
+        if (geminiResult.success && geminiResult.commonName.length > 0) {
+          res.status(200).json({
+            success: true,
+            commonName: geminiResult.commonName,
+            speciesName: geminiResult.speciesName,
+            family: geminiResult.family,
+            description: geminiResult.description,
+            score: geminiResult.score,
+            engine: geminiResult.engine,
+          });
+          return;
+        } else if (!process.env.OPENAI_API_KEY) {
+          res.status(200).json({
+            success: false,
+            error: geminiResult.error || "GEMINI_API_KEY requise sur le serveur Render.",
+            commonName: "",
+            speciesName: "",
+            score: 0,
+          });
+          return;
+        }
       }
 
-      if (
-        description.length === 0 &&
-        imageBase64.length === 0
-      ) {
-        res.status(400).json({
-          success: false,
-          error:
-            "Ajoute une description ou une photo avant de lancer l'analyse.",
-        });
-        return;
-      }
-
+      // 🌿 REPLI SECOURS VERS OPENAI SI GEMINI NON PRÉSENT
       const result =
         imageBase64.length > 0
           ? await analyzeNatureImage(
@@ -112,19 +121,25 @@ router.post(
       res.status(200).json({
         success: true,
         message: result.message,
+        commonName: category,
+        speciesName: "",
+        score: 80,
         responseId: result.responseId,
       });
     } catch (error: unknown) {
-      console.error("AI ANALYZE ERROR:", error);
+      console.error("[ANALYSE_ANIMAUX] ❌ AI ANALYZE ERROR:", error);
 
       const message =
         error instanceof Error
           ? error.message
           : "Erreur inconnue pendant l'analyse.";
 
-      res.status(500).json({
+      res.status(200).json({
         success: false,
         error: message,
+        commonName: "",
+        speciesName: "",
+        score: 0,
       });
     }
   },
@@ -132,15 +147,7 @@ router.post(
 
 /**
  * Suite de la conversation.
- *
  * POST /ai/continue
- *
- * Corps attendu :
- * {
- *   "previousResponseId": "resp_...",
- *   "userMessage": "Le pied est creux",
- *   "imageBase64": "..."
- * }
  */
 router.post(
   "/continue",
@@ -164,27 +171,6 @@ router.post(
           ? req.body.imageBase64.trim()
           : "";
 
-      if (previousResponseId.length === 0) {
-        res.status(400).json({
-          success: false,
-          error:
-            "L'identifiant de la conversation est obligatoire.",
-        });
-        return;
-      }
-
-      if (
-        userMessage.length === 0 &&
-        imageBase64.length === 0
-      ) {
-        res.status(400).json({
-          success: false,
-          error:
-            "Écris un message ou ajoute une nouvelle photo.",
-        });
-        return;
-      }
-
       const result =
         await continueNatureConversation(
           previousResponseId,
@@ -200,14 +186,14 @@ router.post(
         responseId: result.responseId,
       });
     } catch (error: unknown) {
-      console.error("AI CONTINUE ERROR:", error);
+      console.error("[ANALYSE_ANIMAUX] ❌ AI CONTINUE ERROR:", error);
 
       const message =
         error instanceof Error
           ? error.message
           : "Erreur inconnue pendant la conversation.";
 
-      res.status(500).json({
+      res.status(200).json({
         success: false,
         error: message,
       });
