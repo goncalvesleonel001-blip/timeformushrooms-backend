@@ -62,30 +62,54 @@ Renvoie STRICTEMENT un JSON valide :
     });
   }
 
-  try {
-    console.log("[ANALYSE_ANIMAUX] 🚀 Envoi de la requête visuelle vers Google Gemini API (gemini-2.0-flash)...");
-    let geminiRes = null;
-    try {
-      geminiRes = await axios.post(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${geminiKey}`,
-        {
-          contents: [{ parts: geminiParts }],
-          generationConfig: { response_mime_type: "application/json", temperature: 0.1 },
-        },
-        { timeout: 20000 }
-      );
-    } catch (g2Err: any) {
-      console.log("[ANALYSE_ANIMAUX] 🔄 Repli vers gemini-1.5-flash...");
-      geminiRes = await axios.post(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${geminiKey}`,
-        {
-          contents: [{ parts: geminiParts }],
-          generationConfig: { response_mime_type: "application/json", temperature: 0.1 },
-        },
-        { timeout: 20000 }
-      );
-    }
+  const activeModels = [
+    "gemini-2.5-flash",
+    "gemini-2.0-flash",
+    "gemini-2.5-flash-lite",
+    "gemini-1.5-flash-latest"
+  ];
 
+  let geminiRes = null;
+  let usedModel = "";
+  let lastErrorDetail = "";
+
+  for (const modelName of activeModels) {
+    try {
+      console.log(`[ANALYSE_ANIMAUX] 🚀 Tentative visuelle vers Google Gemini API (${modelName})...`);
+      geminiRes = await axios.post(
+        `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${geminiKey}`,
+        {
+          contents: [{ parts: geminiParts }],
+          generationConfig: { response_mime_type: "application/json", temperature: 0.1 },
+        },
+        { timeout: 20000 }
+      );
+      if (geminiRes && geminiRes.data) {
+        usedModel = modelName;
+        break;
+      }
+    } catch (modelErr: any) {
+      const errMsg = modelErr?.response?.data?.error?.message || modelErr.message || "Erreur inconnue";
+      lastErrorDetail = `${modelName}: ${errMsg}`;
+      console.error(`[ANALYSE_ANIMAUX] ❌ Échec du modèle (${modelName}) :`, errMsg);
+    }
+  }
+
+  if (!geminiRes || !geminiRes.data) {
+    console.error("[ANALYSE_ANIMAUX] ❌ Aucun modèle Gemini n'a pu répondre. Dernier détail :", lastErrorDetail);
+    return {
+      success: false,
+      commonName: "",
+      speciesName: "",
+      family: "",
+      description: `⚠️ Échec de l'API Gemini (${lastErrorDetail}).`,
+      score: 0,
+      engine: "Google Gemini",
+      error: lastErrorDetail,
+    };
+  }
+
+  try {
     const geminiText = geminiRes.data?.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
     const jRes = JSON.parse(geminiText);
 
@@ -95,7 +119,7 @@ Renvoie STRICTEMENT un JSON valide :
     const desc = jRes.description || "";
     const score = Number(jRes.confidence_score) || 90;
 
-    console.log(`[ANALYSE_ANIMAUX] ✅ Résultat Gemini obtenu : '${cName}' (${sName}) - Score: ${score}%`);
+    console.log(`[ANALYSE_ANIMAUX] ✅ Résultat Gemini (${usedModel}) obtenu : '${cName}' (${sName}) - Score: ${score}%`);
 
     return {
       success: true,
@@ -104,20 +128,20 @@ Renvoie STRICTEMENT un JSON valide :
       family: family,
       description: desc,
       score: score,
-      engine: "Google Gemini 2.0 Flash Vision",
+      engine: `Google Gemini (${usedModel})`,
     };
   } catch (err: any) {
-    const errorMsg = err?.response?.data?.error?.message || err.message || "Erreur inconnue Gemini";
-    console.error("[ANALYSE_ANIMAUX] ❌ Erreur Gemini API:", errorMsg);
+    const errorMsg = err?.message || "Erreur de parsing JSON Gemini";
+    console.error("[ANALYSE_ANIMAUX] ❌ Erreur de parsing Gemini:", errorMsg);
 
     return {
       success: false,
       commonName: "",
       speciesName: "",
       family: "",
-      description: `⚠️ Erreur Gemini Vision (${errorMsg}).`,
+      description: `⚠️ Erreur de réponse Gemini (${errorMsg}).`,
       score: 0,
-      engine: "Google Gemini Flash",
+      engine: "Google Gemini",
       error: errorMsg,
     };
   }
