@@ -7,8 +7,6 @@ import dotenv from "dotenv";
 
 dotenv.config();
 
-import { testOpenAI } from "./services/openai_service";
-
 import stripeWebhook from "./webhooks/stripe_webhook";
 import paypalWebhook from "./webhooks/paypal_webhook";
 
@@ -37,24 +35,6 @@ console.log(
     ? "OK"
     : "MISSING",
 );
-
-console.log(
-  "OPENAI KEY LOADED:",
-  process.env.OPENAI_API_KEY
-    ? "OK"
-    : "MISSING",
-);
-
-/**
- * Test IA au démarrage (sans blocage).
- */
-testOpenAI()
-  .then((response) => {
-    console.log("IA TEST RESPONSE:", response);
-  })
-  .catch((error) => {
-    console.warn("IA TEST NOTICE (non bloquant):", error?.message || error);
-  });
 
 const app = express();
 
@@ -157,7 +137,6 @@ app.get(
     res.json({
       status: "Backend running",
       gemini: Boolean(process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY),
-      openai: Boolean(process.env.OPENAI_API_KEY),
     });
   },
 );
