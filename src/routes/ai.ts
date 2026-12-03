@@ -72,15 +72,25 @@ router.post(
               ? req.body.allImagesBase64[0]
               : "");
 
+      const lat =
+        typeof req.body.lat === "number"
+          ? req.body.lat
+          : (typeof req.body.latitude === "number" ? req.body.latitude : undefined);
+
+      const lng =
+        typeof req.body.lng === "number"
+          ? req.body.lng
+          : (typeof req.body.longitude === "number" ? req.body.longitude : undefined);
+
       const geminiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY;
 
-      console.log(`[ANALYSE_ANIMAUX] 🌐 Route /ai/analyze appelée. Catégorie : '${category}'`);
-      console.log(`[ANALYSE_ANIMAUX] 🔑 Clé GEMINI_API_KEY présente : ${Boolean(geminiKey) ? 'OUI' : 'NON'}`);
-      console.log(`[ANALYSE_ANIMAUX] 🔑 Clé OPENAI_API_KEY présente : ${Boolean(process.env.OPENAI_API_KEY) ? 'OUI' : 'NON'}`);
+      console.log(`[ANALYSE_NATURE] 🌐 Route /ai/analyze appelée. Catégorie : '${category}' | GPS: ${lat}, ${lng}`);
+      console.log(`[ANALYSE_NATURE] 🔑 Clé GEMINI_API_KEY présente : ${Boolean(geminiKey) ? 'OUI' : 'NON'}`);
+      console.log(`[ANALYSE_NATURE] 🔑 Clé OPENAI_API_KEY présente : ${Boolean(process.env.OPENAI_API_KEY) ? 'OUI' : 'NON'}`);
 
-      // 🐾 UTILISATION PRIORITAIRE DE GEMINI 2.0 FLASH VISION POUR TOUTE ANALYSE FAUNE / VISUELLE
-      if (geminiKey || category.toLowerCase().includes("anim") || category.toLowerCase().includes("faun") || category.toLowerCase().includes("trace")) {
-        const geminiResult = await analyzeFauneWithGemini(category, description, imageBase64);
+      // 🌲 UTILISATION PRIORITAIRE DE GEMINI 3.0 FLASH POUR TOUTE ANALYSE NATURE / VISUELLE
+      if (geminiKey || category.length > 0) {
+        const geminiResult = await analyzeFauneWithGemini(category, description, imageBase64, lat, lng);
 
         if (geminiResult.success && geminiResult.commonName.length > 0) {
           res.status(200).json({
