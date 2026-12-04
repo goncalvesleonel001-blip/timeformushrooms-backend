@@ -1,5 +1,5 @@
 import { Router, Request, Response } from "express";
-import { analyzeFauneWithGemini } from "../services/gemini_service";
+import { analyzeFauneWithGemini, analyzeAudioWithBioacoustics } from "../services/gemini_service";
 
 const router = Router();
 
@@ -15,13 +15,13 @@ router.get(
   ): Promise<void> => {
     res.status(200).json({
       success: true,
-      message: "API IA opérationnelle (Moteur Google Gemini 3.0 Flash)",
+      message: "API IA opérationnelle (Moteur Google Gemini 2.0 Flash / BirdNET)",
     });
   },
 );
 
 /**
- * Analyse Nature (Google Gemini 3.0 Flash).
+ * Analyse Nature Visuelle (Google Gemini 2.0 Flash).
  * POST /ai/analyze
  */
 router.post(
@@ -41,6 +41,7 @@ router.post(
           ? req.body.description.trim()
           : "";
 
+      // 🛡️ REGLE UNIQUE PHOTO : Prendre uniquement la 1ere photo transmise
       const imageBase64 =
         typeof req.body.imageBase64 === "string"
           ? req.body.imageBase64.trim()
@@ -61,7 +62,6 @@ router.post(
       const geminiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY;
 
       console.log(`[ANALYSE_NATURE] 🌐 Route /ai/analyze appelée. Catégorie : '${category}' | GPS: ${lat}, ${lng}`);
-      console.log(`[ANALYSE_NATURE] 🔑 Clé GEMINI_API_KEY présente : ${Boolean(geminiKey) ? 'OUI' : 'NON'}`);
 
       const geminiResult = await analyzeFauneWithGemini(category, description, imageBase64, lat, lng);
 
@@ -92,6 +92,39 @@ router.post(
       res.status(200).json({
         success: false,
         error: "Erreur lors du traitement de l'analyse visuelle.",
+        commonName: "",
+        speciesName: "",
+        score: 0,
+      });
+    }
+  },
+);
+
+/**
+ * 🎙️ Reconnaissance Bioacoustique (Chants d'Oiseaux / Cris d'Animaux).
+ * POST /ai/analyze_audio
+ */
+router.post(
+  "/analyze_audio",
+  async (
+    req: Request,
+    res: Response,
+  ): Promise<void> => {
+    try {
+      const audioBase64 = typeof req.body.audioBase64 === "string" ? req.body.audioBase64.trim() : "";
+      const lat = typeof req.body.lat === "number" ? req.body.lat : undefined;
+      const lng = typeof req.body.lng === "number" ? req.body.lng : undefined;
+
+      console.log(`[BIOACOUSTIQUE] 🎙️ Route /ai/analyze_audio appelée. Taille audio : ${audioBase64.length} car.`);
+
+      const audioResult = await analyzeAudioWithBioacoustics(audioBase64, lat, lng);
+
+      res.status(200).json(audioResult);
+    } catch (error: unknown) {
+      console.error("[BIOACOUSTIQUE] ❌ AI AUDIO ANALYZE ERROR:", error);
+      res.status(200).json({
+        success: false,
+        error: "Erreur lors du traitement de l'analyse bioacoustique.",
         commonName: "",
         speciesName: "",
         score: 0,
