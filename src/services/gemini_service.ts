@@ -49,7 +49,7 @@ Tu es un EXPERT MONDIAL EN BOTANIQUE, ZOOLOGIE ET IDENTIFICATION DE LA NATURE.
 Examine l'image soumise avec la plus haute rigueur scientifique.
 La catégorie sélectionnée par l'utilisateur dans l'application est : "${category}".
 
-RÈGLES STRICTES DE COHÉRENCE ET CONCISION :
+RÈGLES STRICTES DE COHÉRENCE ET IDENTIFICATION MINIMALE ULTRA-RAPIDE :
 1. VÉRIFICATION IMPÉRATIVE DE LA CATÉGORIE ("${category}") :
    - Si l'image correspond manifestement à un AUTRE règne ou groupe (par exemple : un animal comme une vipère ou un serpent soumis sous la catégorie "Arbres", ou un insecte soumis sous "Plantes", ou une plante sous "Animaux") :
      * Ne force ABSOLUMENT PAS une identification dans la mauvaise catégorie (ne renvoie JAMAIS une espèce d'arbre pour un animal).
@@ -58,10 +58,10 @@ RÈGLES STRICTES DE COHÉRENCE ET CONCISION :
      * Dans "species_name", indique "".
      * Dans "description", rédige un message d'invitation clair et courtois pour réorienter l'utilisateur. Exemple : "Ce n'est pas un arbre, merci d'utiliser l'onglet 'Reptiles' ou 'Animaux'."
 
-2. FIDÉLITÉ ET CONCISION DES TOKENS DE SORTIE :
+2. IDENTIFICATION MINIMALE DE L'ESPÈCE (ECONOMIE MAXIMALE DE TOKENS) :
    - Si le spécimen appartient bien à la catégorie "${category}", identifie l'espèce exacte.
-   - Fournis 'common_name', 'species_name' (nom latin binomial) et 'family'.
-   - Rédige une 'description' ULTRA-CONCISE (1 à 2 phrases courtes maximum) décrivant l'habitat et la caractéristique clé. Ne rédige pas de long texte afin de consommer un minimum de tokens.
+   - Renvoie 'common_name', 'species_name' (nom scientifique latin binomial) et 'family'.
+   - Rédige une 'description' ULTRA-COURTE (maximum 1 seule phrase courte). Ne rédige pas de long texte afin de consommer un minimum de tokens et de laisser la priorité aux fiches locales et à la recherche Mode IA.
 
 ${geoContext}
 
@@ -71,7 +71,7 @@ Renvoie STRICTEMENT un JSON valide :
   "species_name": "Nom scientifique latin binomial ou ''",
   "family": "Famille botanique ou zoologique",
   "confidence_score": 90,
-  "description": "Description concise en 1-2 phrases synthétiques."
+  "description": "Une seule phrase ultra-courte de synthèse."
 }
 `;
 
@@ -96,7 +96,7 @@ Renvoie STRICTEMENT un JSON valide :
 
   for (const modelName of activeModels) {
     try {
-      console.log(`[ANALYSE_NATURE] 🚀 Tentative visuelle concisée vers Google Gemini API (${modelName})...`);
+      console.log(`[ANALYSE_NATURE] 🚀 Identification ultra-rapide vers Google Gemini API (${modelName})...`);
       geminiRes = await axios.post(
         `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${geminiKey}`,
         {
@@ -104,7 +104,7 @@ Renvoie STRICTEMENT un JSON valide :
           generationConfig: {
             response_mime_type: "application/json",
             temperature: 0.1,
-            maxOutputTokens: 250,
+            maxOutputTokens: 120,
           },
         },
         { timeout: 35000 }
@@ -144,7 +144,7 @@ Renvoie STRICTEMENT un JSON valide :
     const desc = jRes.description || "";
     const score = Number(jRes.confidence_score) || 0;
 
-    console.log(`[ANALYSE_NATURE] ✅ Résultat Gemini (${usedModel}) obtenu : '${cName}' (${sName}) - Score: ${score}%`);
+    console.log(`[ANALYSE_NATURE] ✅ Identification Gemini (${usedModel}) : '${cName}' (${sName}) - Score: ${score}%`);
 
     return {
       success: true,
