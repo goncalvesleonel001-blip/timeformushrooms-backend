@@ -49,7 +49,7 @@ Tu es un EXPERT MONDIAL EN BOTANIQUE, ZOOLOGIE ET IDENTIFICATION DE LA NATURE.
 Examine l'image soumise avec la plus haute rigueur scientifique.
 La catégorie sélectionnée par l'utilisateur dans l'application est : "${category}".
 
-RÈGLES STRICTES DE COHÉRENCE ET DE VÉRIFICATION :
+RÈGLES STRICTES DE COHÉRENCE ET CONCISION :
 1. VÉRIFICATION IMPÉRATIVE DE LA CATÉGORIE ("${category}") :
    - Si l'image correspond manifestement à un AUTRE règne ou groupe (par exemple : un animal comme une vipère ou un serpent soumis sous la catégorie "Arbres", ou un insecte soumis sous "Plantes", ou une plante sous "Animaux") :
      * Ne force ABSOLUMENT PAS une identification dans la mauvaise catégorie (ne renvoie JAMAIS une espèce d'arbre pour un animal).
@@ -58,8 +58,10 @@ RÈGLES STRICTES DE COHÉRENCE ET DE VÉRIFICATION :
      * Dans "species_name", indique "".
      * Dans "description", rédige un message d'invitation clair et courtois pour réorienter l'utilisateur. Exemple : "Ce n'est pas un arbre, merci d'utiliser l'onglet 'Reptiles' ou 'Animaux'."
 
-2. FIDÉLITÉ DE LA DESCRIPTION BOTANIQUE/ZOOLOGIQUE :
-   - Si le spécimen appartient bien à la catégorie "${category}", identifie l'espèce exacte et veille à ce que le texte de description corresponde STRICTEMENT à l'espèce identifiée (par exemple, ne confonds jamais les caractéristiques du Chêne pédonculé avec celles du Chêne sessile, ni un Chevreuil avec un Cerf).
+2. FIDÉLITÉ ET CONCISION DES TOKENS DE SORTIE :
+   - Si le spécimen appartient bien à la catégorie "${category}", identifie l'espèce exacte.
+   - Fournis 'common_name', 'species_name' (nom latin binomial) et 'family'.
+   - Rédige une 'description' ULTRA-CONCISE (1 à 2 phrases courtes maximum) décrivant l'habitat et la caractéristique clé. Ne rédige pas de long texte afin de consommer un minimum de tokens.
 
 ${geoContext}
 
@@ -69,7 +71,7 @@ Renvoie STRICTEMENT un JSON valide :
   "species_name": "Nom scientifique latin binomial ou ''",
   "family": "Famille botanique ou zoologique",
   "confidence_score": 90,
-  "description": "Description scientifique exacte et fidèle de l'espèce observée OU message de réorientation vers la bonne catégorie si l'image est hors catégorie."
+  "description": "Description concise en 1-2 phrases synthétiques."
 }
 `;
 
@@ -94,12 +96,16 @@ Renvoie STRICTEMENT un JSON valide :
 
   for (const modelName of activeModels) {
     try {
-      console.log(`[ANALYSE_NATURE] 🚀 Tentative visuelle vers Google Gemini API (${modelName})...`);
+      console.log(`[ANALYSE_NATURE] 🚀 Tentative visuelle concisée vers Google Gemini API (${modelName})...`);
       geminiRes = await axios.post(
         `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${geminiKey}`,
         {
           contents: [{ parts: geminiParts }],
-          generationConfig: { response_mime_type: "application/json", temperature: 0.1 },
+          generationConfig: {
+            response_mime_type: "application/json",
+            temperature: 0.1,
+            maxOutputTokens: 250,
+          },
         },
         { timeout: 35000 }
       );
