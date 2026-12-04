@@ -101,7 +101,7 @@ Renvoie STRICTEMENT un JSON valide :
           contents: [{ parts: geminiParts }],
           generationConfig: { response_mime_type: "application/json", temperature: 0.1 },
         },
-        { timeout: 20000 }
+        { timeout: 35000 }
       );
       if (geminiRes && geminiRes.data) {
         usedModel = modelName;
