@@ -83,11 +83,12 @@ Renvoie STRICTEMENT un JSON valide :
     });
   }
 
+  // 🎯 DÉFINITION EXCLUSIVE DES MODÈLES STABLES GOOGLE GEMINI V1BETA
   const activeModels = [
     "gemini-2.0-flash",
     "gemini-2.0-flash-lite",
-    "gemini-2.5-flash-lite",
-    "gemini-3.5-flash-lite"
+    "gemini-1.5-flash",
+    "gemini-1.5-pro"
   ];
 
   let geminiRes = null;
@@ -95,29 +96,35 @@ Renvoie STRICTEMENT un JSON valide :
   let lastErrorDetail = "";
 
   for (const modelName of activeModels) {
-    try {
-      console.log(`[ANALYSE_NATURE] 🚀 Identification noms uniquement vers Google Gemini API (${modelName})...`);
-      geminiRes = await axios.post(
-        `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${geminiKey}`,
-        {
-          contents: [{ parts: geminiParts }],
-          generationConfig: {
-            response_mime_type: "application/json",
-            temperature: 0.1,
-            maxOutputTokens: 80,
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      try {
+        console.log(`[ANALYSE_NATURE] 🚀 Identification Google Gemini API (${modelName}, essai ${attempt})...`);
+        geminiRes = await axios.post(
+          `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${geminiKey}`,
+          {
+            contents: [{ parts: geminiParts }],
+            generationConfig: {
+              response_mime_type: "application/json",
+              temperature: 0.1,
+              maxOutputTokens: 80,
+            },
           },
-        },
-        { timeout: 35000 }
-      );
-      if (geminiRes && geminiRes.data) {
-        usedModel = modelName;
-        break;
+          { timeout: 35000 }
+        );
+        if (geminiRes && geminiRes.data) {
+          usedModel = modelName;
+          break;
+        }
+      } catch (modelErr: any) {
+        const errMsg = modelErr?.response?.data?.error?.message || modelErr.message || "Erreur inconnue";
+        lastErrorDetail = `${modelName}: ${errMsg}`;
+        console.error(`[ANALYSE_NATURE] ❌ Échec du modèle (${modelName}, essai ${attempt}) :`, errMsg);
+        if (attempt === 1) {
+          await new Promise((r) => setTimeout(r, 600));
+        }
       }
-    } catch (modelErr: any) {
-      const errMsg = modelErr?.response?.data?.error?.message || modelErr.message || "Erreur inconnue";
-      lastErrorDetail = `${modelName}: ${errMsg}`;
-      console.error(`[ANALYSE_NATURE] ❌ Échec du modèle (${modelName}) :`, errMsg);
     }
+    if (geminiRes && geminiRes.data) break;
   }
 
   if (!geminiRes || !geminiRes.data) {
@@ -127,7 +134,7 @@ Renvoie STRICTEMENT un JSON valide :
       commonName: "",
       speciesName: "",
       family: "",
-      description: `⚠️ Échec de l'API Gemini (${lastErrorDetail}).`,
+      description: "⚠️ Le service d'analyse IA est temporairement très sollicité. Veuillez relancer l'analyse dans quelques secondes.",
       score: 0,
       engine: "Google Gemini",
       error: lastErrorDetail,
@@ -164,7 +171,7 @@ Renvoie STRICTEMENT un JSON valide :
       commonName: "",
       speciesName: "",
       family: "",
-      description: `⚠️ Erreur de réponse Gemini (${errorMsg}).`,
+      description: "⚠️ Le service d'analyse IA est temporairement très sollicité. Veuillez relancer l'analyse dans quelques secondes.",
       score: 0,
       engine: "Google Gemini",
       error: errorMsg,
