@@ -83,11 +83,12 @@ Renvoie STRICTEMENT un JSON valide :
     });
   }
 
-  // 🎯 DÉFINITION EXCLUSIVE DES MODÈLES STABLES GOOGLE GEMINI V1BETA
+  // 🎯 DÉFINITION EXCLUSIVE DES MODÈLES STABLES ET EXIGÉS GOOGLE GEMINI V1BETA
   const activeModels = [
-    "gemini-2.0-flash",
-    "gemini-2.0-flash-lite",
+    "gemini-3.5-flash-lite",
+    "gemini-2.5-flash-lite",
     "gemini-2.5-flash",
+    "gemini-2.0-flash",
     "gemini-1.5-flash"
   ];
 
@@ -181,8 +182,8 @@ Renvoie STRICTEMENT un JSON valide :
 
 /**
  * 🎙️ RECONNAISSANCE BIOACOUSTIQUE DES CHANTS D'OISEAUX ET CRIS D'ANIMAUX
- * Étape 1 : Google Gemini 2.0 Flash Audio Lens (Spécialiste Audio Multimodal)
- * Étape 2 : Fallback BirdNET API
+ * Étape 1 : Google Gemini 3.5 Flash Lite Audio Lens (Spécialiste Audio Multimodal Recommandé)
+ * Étape 2 : Fallback BirdNET
  */
 export async function analyzeAudioWithBioacoustics(
   audioBase64: string,
@@ -232,11 +233,12 @@ Renvoie STRICTEMENT un JSON valide :
   const cleanB64 = audioBase64.replace(/^data:audio\/\w+;base64,/, "").trim();
   const mimeTypes = ["audio/aac", "audio/wav", "audio/mp3", "audio/m4a", "audio/ogg"];
 
-  // Endpoints multimodaux audio Gemini V1BETA
+  // 🎯 INTÉGRATION IMMÉDIATE DU MODÈLE GEMINI 3.5 FLASH LITE EXIGÉ PAR L'API GOOGLE AUDIO
   const activeModels = [
-    "gemini-2.0-flash",
-    "gemini-2.0-flash-lite",
+    "gemini-3.5-flash-lite",
+    "gemini-2.5-flash-lite",
     "gemini-2.5-flash",
+    "gemini-2.0-flash",
     "gemini-1.5-flash"
   ];
 
