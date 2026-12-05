@@ -64,7 +64,7 @@ RÈGLES STRICTES DE COHÉRENCE ET IDENTIFICATION NOMS UNIQUEMENT (SANS AUCUNE DE
      * Dans "description", laisse la chaîne vide "".
 
 2. RIGUEUR MYCOLOGIQUE ET IDENTIFICATION NOMS UNIQUEMENT :
-   - Si les photos montrent un champignon (ex: Amanita muscaria / Amanite tue-mouche, Amanita phalloides / Amanite phalloïde, Boletus edulis / Cèpe de Bordeaux, Cantharellus cibarius / Girolle, Agaricus, Russula, etc.) :
+   - Si les photos montrent un champignon (ex: Amanita muscaria / Amanite tue-mouche, Amanita phalloides / Amanite phalloïde, Boletus edulis / Cèpe de Bordeaux, Cantharellus cibarius / Girolle, Russula / Russule, Agaricus, etc.) :
      * Identifie l'espèce exacte avec précision absolue en examinant le chapeau, l'hyménophore (lames/pores), l'anneau, la volve et le pied.
      * Renvoie 'common_name' (Nom commun français exact), 'species_name' (Nom scientifique latin binomial) et 'family'.
      * NE RÉDIGE AUCUNE DESCRIPTION TEXTUELLE. Laisse obligatoirement le champ 'description' à "".
@@ -150,8 +150,14 @@ Renvoie STRICTEMENT un JSON valide :
   }
 
   try {
-    const geminiText = geminiRes.data?.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
-    const jRes = JSON.parse(geminiText);
+    const rawText = geminiRes.data?.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
+    // 🧹 NETTOYEUR ROBUSTE PARSING MARKDOWN JSON
+    const cleanText = rawText
+      .replace(/```json/gi, "")
+      .replace(/```/g, "")
+      .trim();
+
+    const jRes = JSON.parse(cleanText);
 
     const cName = jRes.common_name || jRes.commonName || "";
     const sName = jRes.species_name || jRes.speciesName || "";
