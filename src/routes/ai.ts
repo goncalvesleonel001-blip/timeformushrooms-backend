@@ -60,6 +60,9 @@ router.post(
           : (typeof req.body.longitude === "number" ? req.body.longitude : undefined);
 
       console.log(`[ANALYSE_NATURE] 🌐 Route /ai/analyze appelée. Catégorie : '${category}' | Photos: ${imagesBase64List.length} | GPS: ${lat}, ${lng}`);
+      if (description.trim().length > 0) {
+        console.log(`[ANALYSE_NATURE] 🏷️ Précisions / Pastilles terrain transmises : "${description}"`);
+      }
 
       const geminiResult = await analyzeFauneWithGemini(category, description, imagesBase64List, lat, lng);
 
