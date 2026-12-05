@@ -89,10 +89,14 @@ Renvoie STRICTEMENT un JSON valide :
     });
   }
 
+  // 🎯 DÉFINITION EXCLUSIVE DES MODÈLES RÉCLAMÉS PAR L'API GOOGLE VISION
   const activeModels = [
-    "gemini-2.0-flash",
-    "gemini-2.0-flash-lite",
-    "gemini-1.5-flash"
+    "gemini-3.8-flash",
+    "gemini-3.5-flash-lite",
+    "gemini-3.5-flash",
+    "gemini-2.0-flash-exp",
+    "gemini-2.5-flash",
+    "gemini-2.0-flash"
   ];
 
   let geminiRes = null;
