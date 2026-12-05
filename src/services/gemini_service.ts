@@ -84,9 +84,12 @@ Renvoie STRICTEMENT un JSON valide :
   }
 
   const activeModels = [
-    "gemini-2.0-flash",
-    "gemini-2.0-flash-lite",
-    "gemini-1.5-flash"
+    "gemini-3.8-flash",
+    "gemini-3.5-flash-lite",
+    "gemini-3.5-flash",
+    "gemini-2.0-flash-exp",
+    "gemini-2.5-flash",
+    "gemini-2.0-flash"
   ];
 
   let geminiRes = null;
@@ -232,7 +235,7 @@ Renvoie STRICTEMENT un JSON valide :
 
   console.log(`[BIOACOUSTIQUE] 🔊 Audio Buffer décodé : ${audioBuffer.length} octets (~${(audioBuffer.length / 1024).toFixed(1)} KB)`);
 
-  // 1. TENTATIVE 1 : VIA GOOGLE UPLOAD FILES API (LA SAGE STRATÉGIE OFFICIELLE GOOGLE AUDIO)
+  // 1. TENTATIVE 1 : VIA GOOGLE UPLOAD FILES API (STRATÉGIE OFFICIELLE GOOGLE AUDIO)
   try {
     console.log("[BIOACOUSTIQUE] 🚀 Téléversement du fichier audio vers Google Files API...");
     const uploadRes = await axios.post(
@@ -255,7 +258,15 @@ Renvoie STRICTEMENT un JSON valide :
     if (fileUri) {
       console.log(`[BIOACOUSTIQUE] ✅ Fichier audio téléversé sur Google Files : URI='${fileUri}' (Type: ${mimeType})`);
 
-      const activeModels = ["gemini-2.0-flash", "gemini-2.0-flash-lite", "gemini-1.5-flash"];
+      // 🎯 DÉFINITION EXCLUSIVE DES MODÈLES RÉCLAMÉS PAR L'API GOOGLE AUDIO
+      const activeModels = [
+        "gemini-3.8-flash",
+        "gemini-3.5-flash-lite",
+        "gemini-3.5-flash",
+        "gemini-2.0-flash-exp",
+        "gemini-2.5-flash",
+        "gemini-2.0-flash"
+      ];
 
       for (const modelName of activeModels) {
         try {
@@ -315,9 +326,9 @@ Renvoie STRICTEMENT un JSON valide :
 
   // 2. FALLBACK TENTATIVE 2 : VIA INLINE DATA DIRECTEMENT SUR MODÈLE EXPÉRIMENTAL
   try {
-    console.log("[BIOACOUSTIQUE] 🚀 Tentative de secours via Inline Data...");
+    console.log("[BIOACOUSTIQUE] 🚀 Tentative de secours via Inline Data (gemini-2.0-flash-exp)...");
     const fallbackRes = await axios.post(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${geminiKey}`,
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-exp:generateContent?key=${geminiKey}`,
       {
         contents: [
           {
