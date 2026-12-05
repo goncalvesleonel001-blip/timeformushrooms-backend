@@ -41,13 +41,13 @@ router.post(
           ? req.body.description.trim()
           : "";
 
-      // 🛡️ REGLE UNIQUE PHOTO : Prendre uniquement la 1ere photo transmise
-      const imageBase64 =
-        typeof req.body.imageBase64 === "string"
-          ? req.body.imageBase64.trim()
-          : (typeof req.body.allImagesBase64 === "object" && Array.isArray(req.body.allImagesBase64) && req.body.allImagesBase64.length > 0
-              ? req.body.allImagesBase64[0]
-              : "");
+      // 🛡️ REGLE PHOTOS : Récupérer jusqu'à 3 photos transmises pour l'analyse multi-angles (Chapeau, Lames, Pied)
+      let imagesBase64List: string[] = [];
+      if (typeof req.body.allImagesBase64 === "object" && Array.isArray(req.body.allImagesBase64) && req.body.allImagesBase64.length > 0) {
+        imagesBase64List = req.body.allImagesBase64.filter((img: any) => typeof img === "string" && img.length > 50).slice(0, 3);
+      } else if (typeof req.body.imageBase64 === "string" && req.body.imageBase64.length > 50) {
+        imagesBase64List = [req.body.imageBase64.trim()];
+      }
 
       const lat =
         typeof req.body.lat === "number"
@@ -59,9 +59,9 @@ router.post(
           ? req.body.lng
           : (typeof req.body.longitude === "number" ? req.body.longitude : undefined);
 
-      console.log(`[ANALYSE_NATURE] 🌐 Route /ai/analyze appelée. Catégorie : '${category}' | GPS: ${lat}, ${lng}`);
+      console.log(`[ANALYSE_NATURE] 🌐 Route /ai/analyze appelée. Catégorie : '${category}' | Photos: ${imagesBase64List.length} | GPS: ${lat}, ${lng}`);
 
-      const geminiResult = await analyzeFauneWithGemini(category, description, imageBase64, lat, lng);
+      const geminiResult = await analyzeFauneWithGemini(category, description, imagesBase64List, lat, lng);
 
       if (geminiResult.success && geminiResult.commonName.length > 0) {
         res.status(200).json({
