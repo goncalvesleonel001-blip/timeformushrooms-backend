@@ -83,12 +83,9 @@ Renvoie STRICTEMENT un JSON valide :
     });
   }
 
-  // 🎯 DÉFINITION EXCLUSIVE DES MODÈLES STABLES ET EXIGÉS GOOGLE GEMINI V1BETA
   const activeModels = [
-    "gemini-3.5-flash-lite",
-    "gemini-2.5-flash-lite",
-    "gemini-2.5-flash",
     "gemini-2.0-flash",
+    "gemini-2.0-flash-lite",
     "gemini-1.5-flash"
   ];
 
@@ -181,9 +178,7 @@ Renvoie STRICTEMENT un JSON valide :
 }
 
 /**
- * 🎙️ RECONNAISSANCE BIOACOUSTIQUE DES CHANTS D'OISEAUX ET CRIS D'ANIMAUX
- * Étape 1 : Google Gemini 3.5 Flash Lite Audio Lens (Spécialiste Audio Multimodal Recommandé)
- * Étape 2 : Fallback BirdNET
+ * 🎙️ RECONNAISSANCE BIOACOUSTIQUE ROBUSTE VIA GOOGLE FILES API MULTIMODALE
  */
 export async function analyzeAudioWithBioacoustics(
   audioBase64: string,
@@ -191,6 +186,8 @@ export async function analyzeAudioWithBioacoustics(
   lng?: number,
 ): Promise<NatureAnalysisResult> {
   const geminiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY;
+
+  console.log(`[BIOACOUSTIQUE] 📥 Entrée analyse audio. Taille reçue : ${audioBase64 ? audioBase64.length : 0} car.`);
 
   if (!geminiKey || !audioBase64 || audioBase64.length < 100) {
     return {
@@ -208,7 +205,7 @@ export async function analyzeAudioWithBioacoustics(
   const promptText = `
 Tu es un EXPERT BIOACOUSTICIEN MONDIAL EN RECONNAISSANCE DES CHANTS D'OISEAUX ET CRIS D'ANIMAUX.
 Ecoute attentivement cet extrait audio.
-Identifie l'espèce animale ou l'oiseau qui émet ce chant, sifflement, croassement ou cri (ex: Merle noir, Chouette hulule, Cerf élaphe, Grenouille verte, Chevreuil, Rossignol, Rouge-gorge, etc.).
+Identifie l'espèce animale ou l'oiseau qui émet ce chant, sifflement, croassement ou cri (ex: Merle noir, Chouette hulule, Cerf élaphe, Grenouille verte, Chevreuil, Rossignol, Rouge-gorge, Mésange charbonnière, Pinson des arbres, etc.).
 
 RÈGLES STRICTES :
 1. Si l'extrait contient un chant d'oiseau ou un cri d'animal identifiable :
@@ -231,55 +228,72 @@ Renvoie STRICTEMENT un JSON valide :
 `;
 
   const cleanB64 = audioBase64.replace(/^data:audio\/\w+;base64,/, "").trim();
-  const mimeTypes = ["audio/aac", "audio/wav", "audio/mp3", "audio/m4a", "audio/ogg"];
+  const audioBuffer = Buffer.from(cleanB64, "base64");
 
-  // 🎯 INTÉGRATION IMMÉDIATE DU MODÈLE GEMINI 3.5 FLASH LITE EXIGÉ PAR L'API GOOGLE AUDIO
-  const activeModels = [
-    "gemini-3.5-flash-lite",
-    "gemini-2.5-flash-lite",
-    "gemini-2.5-flash",
-    "gemini-2.0-flash",
-    "gemini-1.5-flash"
-  ];
+  console.log(`[BIOACOUSTIQUE] 🔊 Audio Buffer décodé : ${audioBuffer.length} octets (~${(audioBuffer.length / 1024).toFixed(1)} KB)`);
 
-  for (const modelName of activeModels) {
-    for (const mime of mimeTypes) {
-      try {
-        console.log(`[BIOACOUSTIQUE] 🚀 Identification Audio Gemini (${modelName}, Mime: ${mime})...`);
-        const res = await axios.post(
-          `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${geminiKey}`,
-          {
-            contents: [
-              {
-                parts: [
-                  { text: promptText },
-                  {
-                    inline_data: {
-                      mime_type: mime,
-                      data: cleanB64,
+  // 1. TENTATIVE 1 : VIA GOOGLE UPLOAD FILES API (LA SAGE STRATÉGIE OFFICIELLE GOOGLE AUDIO)
+  try {
+    console.log("[BIOACOUSTIQUE] 🚀 Téléversement du fichier audio vers Google Files API...");
+    const uploadRes = await axios.post(
+      `https://generativelanguage.googleapis.com/upload/v1beta/files?key=${geminiKey}`,
+      audioBuffer,
+      {
+        headers: {
+          "X-Goog-Upload-Command": "start, upload, finalize",
+          "X-Goog-Upload-Header-Content-Length": audioBuffer.length.toString(),
+          "X-Goog-Upload-Header-Content-Type": "audio/aac",
+          "Content-Type": "audio/aac",
+        },
+        timeout: 20000,
+      }
+    );
+
+    const fileUri = uploadRes.data?.file?.uri;
+    const mimeType = uploadRes.data?.file?.mimeType || "audio/aac";
+
+    if (fileUri) {
+      console.log(`[BIOACOUSTIQUE] ✅ Fichier audio téléversé sur Google Files : URI='${fileUri}' (Type: ${mimeType})`);
+
+      const activeModels = ["gemini-2.0-flash", "gemini-2.0-flash-lite", "gemini-1.5-flash"];
+
+      for (const modelName of activeModels) {
+        try {
+          console.log(`[BIOACOUSTIQUE] 🚀 Analyse Bioacoustique Google Files (${modelName})...`);
+          const genRes = await axios.post(
+            `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${geminiKey}`,
+            {
+              contents: [
+                {
+                  parts: [
+                    { text: promptText },
+                    {
+                      file_data: {
+                        mime_type: mimeType,
+                        file_uri: fileUri,
+                      },
                     },
-                  },
-                ],
+                  ],
+                },
+              ],
+              generationConfig: {
+                response_mime_type: "application/json",
+                temperature: 0.1,
+                maxOutputTokens: 80,
               },
-            ],
-            generationConfig: {
-              response_mime_type: "application/json",
-              temperature: 0.1,
-              maxOutputTokens: 80,
             },
-          },
-          { timeout: 30000 }
-        );
+            { timeout: 30000 }
+          );
 
-        if (res.data?.candidates?.[0]?.content?.parts?.[0]?.text) {
-          const jRes = JSON.parse(res.data.candidates[0].content.parts[0].text);
-          const cName = jRes.common_name || jRes.commonName || "";
-          const sName = jRes.species_name || jRes.speciesName || "";
-          const family = jRes.family || "";
-          const score = Number(jRes.confidence_score) || 0;
+          if (genRes.data?.candidates?.[0]?.content?.parts?.[0]?.text) {
+            const jRes = JSON.parse(genRes.data.candidates[0].content.parts[0].text);
+            const cName = jRes.common_name || jRes.commonName || "";
+            const sName = jRes.species_name || jRes.speciesName || "";
+            const family = jRes.family || "";
+            const score = Number(jRes.confidence_score) || 0;
 
-          if (score > 0 && (cName.length > 0 || sName.length > 0)) {
-            console.log(`[BIOACOUSTIQUE] ✅ Audio Gemini (${modelName}) : '${cName}' (${sName}) - Score: ${score}%`);
+            console.log(`[BIOACOUSTIQUE] ✅ Résultat Gemini Files API (${modelName}) : '${cName}' (${sName}) - Score: ${score}%`);
+
             return {
               success: true,
               commonName: cName,
@@ -287,15 +301,65 @@ Renvoie STRICTEMENT un JSON valide :
               family: family,
               description: "",
               score: score,
-              engine: `Google Gemini Audio (${modelName})`,
+              engine: `Google Gemini Audio Files (${modelName})`,
             };
           }
+        } catch (mErr: any) {
+          console.warn(`[BIOACOUSTIQUE] ⚠️ Échec analyse Files API modèle ${modelName} :`, mErr?.response?.data?.error?.message || mErr.message);
         }
-      } catch (err: any) {
-        const errMsg = err?.response?.data?.error?.message || err.message || "Erreur inconnue";
-        console.warn(`[BIOACOUSTIQUE] ⚠️ Modèle ${modelName} (${mime}) :`, errMsg);
       }
     }
+  } catch (uErr: any) {
+    console.warn("[BIOACOUSTIQUE] ⚠️ Téléversement Google Files API échoué :", uErr?.response?.data?.error?.message || uErr.message);
+  }
+
+  // 2. FALLBACK TENTATIVE 2 : VIA INLINE DATA DIRECTEMENT SUR MODÈLE EXPÉRIMENTAL
+  try {
+    console.log("[BIOACOUSTIQUE] 🚀 Tentative de secours via Inline Data...");
+    const fallbackRes = await axios.post(
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${geminiKey}`,
+      {
+        contents: [
+          {
+            parts: [
+              { text: promptText },
+              {
+                inline_data: {
+                  mime_type: "audio/aac",
+                  data: cleanB64,
+                },
+              },
+            ],
+          },
+        ],
+        generationConfig: {
+          response_mime_type: "application/json",
+          temperature: 0.1,
+          maxOutputTokens: 80,
+        },
+      },
+      { timeout: 25000 }
+    );
+
+    if (fallbackRes.data?.candidates?.[0]?.content?.parts?.[0]?.text) {
+      const jRes = JSON.parse(fallbackRes.data.candidates[0].content.parts[0].text);
+      const cName = jRes.common_name || jRes.commonName || "";
+      const sName = jRes.species_name || jRes.speciesName || "";
+      const family = jRes.family || "";
+      const score = Number(jRes.confidence_score) || 0;
+
+      return {
+        success: true,
+        commonName: cName,
+        speciesName: sName,
+        family: family,
+        description: "",
+        score: score,
+        engine: "Google Gemini Audio Inline",
+      };
+    }
+  } catch (fErr: any) {
+    console.warn("[BIOACOUSTIQUE] ⚠️ Fallback Inline Data échoué :", fErr?.response?.data?.error?.message || fErr.message);
   }
 
   return {
