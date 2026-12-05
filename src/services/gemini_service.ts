@@ -64,7 +64,7 @@ RÈGLES STRICTES DE COHÉRENCE ET IDENTIFICATION NOMS UNIQUEMENT (SANS AUCUNE DE
      * Dans "description", laisse la chaîne vide "".
 
 2. RIGUEUR MYCOLOGIQUE ET IDENTIFICATION NOMS UNIQUEMENT :
-   - Si les photos montrent un champignon (ex: Amanita muscaria / Amanite tue-mouche, Amanita phalloides / Amanite phalloïde, Boletus edulis / Cèpe de Bordeaux, Cantharellus cibarius / Girolle, Russula / Russule, Agaricus, etc.) :
+   - Si les photos montrent un champignon (ex: Morchella conica / Morille conique, Amanita muscaria / Amanite tue-mouche, Amanita phalloides / Amanite phalloïde, Boletus edulis / Cèpe de Bordeaux, Cantharellus cibarius / Girolle, Russula / Russule, Agaricus, etc.) :
      * Identifie l'espèce exacte avec précision absolue en examinant le chapeau, l'hyménophore (lames/pores), l'anneau, la volve et le pied.
      * Renvoie 'common_name' (Nom commun français exact), 'species_name' (Nom scientifique latin binomial) et 'family'.
      * NE RÉDIGE AUCUNE DESCRIPTION TEXTUELLE. Laisse obligatoirement le champ 'description' à "".
@@ -104,7 +104,7 @@ Renvoie STRICTEMENT un JSON valide :
   let lastErrorDetail = "";
 
   for (const modelName of activeModels) {
-    for (let attempt = 1; attempt <= 2; attempt++) {
+    for (let attempt = 1; attempt <= 3; attempt++) {
       try {
         console.log(`[ANALYSE_NATURE] 🚀 Identification Google Gemini API (${modelName}, essai ${attempt})...`);
         geminiRes = await axios.post(
@@ -114,10 +114,10 @@ Renvoie STRICTEMENT un JSON valide :
             generationConfig: {
               response_mime_type: "application/json",
               temperature: 0.1,
-              maxOutputTokens: 80,
+              maxOutputTokens: 150,
             },
           },
-          { timeout: 35000 }
+          { timeout: 40000 }
         );
         if (geminiRes && geminiRes.data) {
           usedModel = modelName;
@@ -127,8 +127,8 @@ Renvoie STRICTEMENT un JSON valide :
         const errMsg = modelErr?.response?.data?.error?.message || modelErr.message || "Erreur inconnue";
         lastErrorDetail = `${modelName}: ${errMsg}`;
         console.error(`[ANALYSE_NATURE] ❌ Échec du modèle (${modelName}, essai ${attempt}) :`, errMsg);
-        if (attempt === 1) {
-          await new Promise((r) => setTimeout(r, 600));
+        if (attempt < 3) {
+          await new Promise((r) => setTimeout(r, 800));
         }
       }
     }
