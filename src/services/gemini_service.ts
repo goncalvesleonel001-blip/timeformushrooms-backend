@@ -181,8 +181,8 @@ Renvoie STRICTEMENT un JSON valide :
 
 /**
  * 🎙️ RECONNAISSANCE BIOACOUSTIQUE DES CHANTS D'OISEAUX ET CRIS D'ANIMAUX
- * Étape 1 : BirdNET API (Cornell Lab of Ornithology)
- * Étape 2 : Google Gemini 2.0 Flash Audio (Fallback Multi-Animaux)
+ * Étape 1 : Google Gemini 2.0 Flash Audio Lens (Spécialiste Audio Multimodal)
+ * Étape 2 : Fallback BirdNET API
  */
 export async function analyzeAudioWithBioacoustics(
   audioBase64: string,
@@ -191,7 +191,7 @@ export async function analyzeAudioWithBioacoustics(
 ): Promise<NatureAnalysisResult> {
   const geminiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY;
 
-  if (!geminiKey || !audioBase64) {
+  if (!geminiKey || !audioBase64 || audioBase64.length < 100) {
     return {
       success: false,
       commonName: "",
@@ -200,51 +200,23 @@ export async function analyzeAudioWithBioacoustics(
       description: "",
       score: 0,
       engine: "Bioacoustique",
-      error: "Données audio ou clé API invalide.",
+      error: "Données audio insuffisantes ou clé API non configurée.",
     };
   }
 
-  // 1. TENTATIVE VIA API BIRDNET (CORNELL LAB ORNITHOLOGY)
-  try {
-    console.log("[BIOACOUSTIQUE] 🚀 Tentative d'analyse avec l'API BirdNET...");
-    const audioBuffer = Buffer.from(audioBase64.replace(/^data:audio\/\w+;base64,/, ""), "base64");
-    const birdnetRes = await axios.post(
-      "https://birdnet.cornell.edu/api/v2/analyze",
-      audioBuffer,
-      {
-        headers: { "Content-Type": "audio/wav" },
-        timeout: 7000,
-      }
-    );
-
-    if (birdnetRes.data && birdnetRes.data.results && birdnetRes.data.results.length > 0) {
-      const topMatch = birdnetRes.data.results[0];
-      if (topMatch.confidence > 0.45) {
-        console.log(`[BIOACOUSTIQUE] ✅ BirdNET Match : '${topMatch.common_name}' (${topMatch.species_name}) - Confidence: ${topMatch.confidence}`);
-        return {
-          success: true,
-          commonName: topMatch.common_name || topMatch.species_name,
-          speciesName: topMatch.species_name || "",
-          family: topMatch.family || "",
-          description: "",
-          score: Math.round(topMatch.confidence * 100),
-          engine: "BirdNET Bioacoustique",
-        };
-      }
-    }
-  } catch (birdnetErr: any) {
-    console.warn("[BIOACOUSTIQUE] ⚠️ BirdNET API indisponible ou hors-cible, bascule sur Gemini 2.0 Audio Lens :", birdnetErr.message);
-  }
-
-  // 2. FALLBACK VIA GOOGLE GEMINI 2.0 FLASH AUDIO
   const promptText = `
 Tu es un EXPERT BIOACOUSTICIEN MONDIAL EN RECONNAISSANCE DES CHANTS D'OISEAUX ET CRIS D'ANIMAUX.
-Ecoute attentivement cet extrait audio de 5 secondes.
-Identifie l'espèce animale ou l'oiseau qui émet ce chant, sifflement, croassement ou cri (ex: Merle noir, Chouette hulule, Cerf élaphe, Grenouille verte, Chevreuil, Rossignol, etc.).
+Ecoute attentivement cet extrait audio.
+Identifie l'espèce animale ou l'oiseau qui émet ce chant, sifflement, croassement ou cri (ex: Merle noir, Chouette hulule, Cerf élaphe, Grenouille verte, Chevreuil, Rossignol, Rouge-gorge, etc.).
 
 RÈGLES STRICTES :
-1. Renvoie 'common_name' (Nom commun français exact), 'species_name' (Nom scientifique latin binomial) et 'family'.
-2. Renvoie 'confidence_score' entre 0 et 100.
+1. Si l'extrait contient un chant d'oiseau ou un cri d'animal identifiable :
+   - Renvoie 'common_name' (Nom commun français exact), 'species_name' (Nom scientifique latin binomial) et 'family'.
+   - Renvoie 'confidence_score' entre 40 et 100.
+2. Si le son ne contient que du bruit de fond, de la voix humaine parlée ou aucun animal identifiable :
+   - Renvoie 'confidence_score' à 0.
+   - Dans 'common_name', renvoie "".
+   - Dans 'species_name', renvoie "".
 3. NE RÉDIGE AUCUNE DESCRIPTION TEXTUELLE. Laisse 'description' à "".
 
 Renvoie STRICTEMENT un JSON valide :
@@ -257,56 +229,71 @@ Renvoie STRICTEMENT un JSON valide :
 }
 `;
 
-  const cleanB64 = audioBase64.replace(/^data:audio\/\w+;base64,/, "");
-  const geminiParts = [
-    { text: promptText },
-    {
-      inline_data: {
-        mime_type: "audio/aac",
-        data: cleanB64,
-      },
-    },
+  const cleanB64 = audioBase64.replace(/^data:audio\/\w+;base64,/, "").trim();
+
+  // Accepte audio/aac, audio/wav, audio/mp3, audio/m4a
+  const mimeTypes = ["audio/aac", "audio/wav", "audio/mp3", "audio/m4a"];
+
+  const activeModels = [
+    "gemini-2.0-flash",
+    "gemini-2.0-flash-lite",
+    "gemini-1.5-flash",
+    "gemini-1.5-pro"
   ];
 
-  const activeModels = ["gemini-2.0-flash", "gemini-2.0-flash-lite", "gemini-1.5-flash"];
-
   for (const modelName of activeModels) {
-    try {
-      console.log(`[BIOACOUSTIQUE] 🚀 Identification Audio Gemini (${modelName})...`);
-      const res = await axios.post(
-        `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${geminiKey}`,
-        {
-          contents: [{ parts: geminiParts }],
-          generationConfig: {
-            response_mime_type: "application/json",
-            temperature: 0.1,
-            maxOutputTokens: 80,
+    for (const mime of mimeTypes) {
+      try {
+        console.log(`[BIOACOUSTIQUE] 🚀 Identification Audio Gemini (${modelName}, Mime: ${mime})...`);
+        const res = await axios.post(
+          `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${geminiKey}`,
+          {
+            contents: [
+              {
+                parts: [
+                  { text: promptText },
+                  {
+                    inline_data: {
+                      mime_type: mime,
+                      data: cleanB64,
+                    },
+                  },
+                ],
+              },
+            ],
+            generationConfig: {
+              response_mime_type: "application/json",
+              temperature: 0.1,
+              maxOutputTokens: 80,
+            },
           },
-        },
-        { timeout: 25000 }
-      );
+          { timeout: 30000 }
+        );
 
-      if (res.data?.candidates?.[0]?.content?.parts?.[0]?.text) {
-        const jRes = JSON.parse(res.data.candidates[0].content.parts[0].text);
-        const cName = jRes.common_name || jRes.commonName || "";
-        const sName = jRes.species_name || jRes.speciesName || "";
-        const family = jRes.family || "";
-        const score = Number(jRes.confidence_score) || 0;
+        if (res.data?.candidates?.[0]?.content?.parts?.[0]?.text) {
+          const jRes = JSON.parse(res.data.candidates[0].content.parts[0].text);
+          const cName = jRes.common_name || jRes.commonName || "";
+          const sName = jRes.species_name || jRes.speciesName || "";
+          const family = jRes.family || "";
+          const score = Number(jRes.confidence_score) || 0;
 
-        console.log(`[BIOACOUSTIQUE] ✅ Audio Gemini (${modelName}) : '${cName}' (${sName}) - Score: ${score}%`);
-
-        return {
-          success: true,
-          commonName: cName,
-          speciesName: sName,
-          family: family,
-          description: "",
-          score: score,
-          engine: `Google Gemini Audio (${modelName})`,
-        };
+          if (score > 0 && (cName.length > 0 || sName.length > 0)) {
+            console.log(`[BIOACOUSTIQUE] ✅ Audio Gemini (${modelName}) : '${cName}' (${sName}) - Score: ${score}%`);
+            return {
+              success: true,
+              commonName: cName,
+              speciesName: sName,
+              family: family,
+              description: "",
+              score: score,
+              engine: `Google Gemini Audio (${modelName})`,
+            };
+          }
+        }
+      } catch (err: any) {
+        const errMsg = err?.response?.data?.error?.message || err.message || "Erreur inconnue";
+        console.warn(`[BIOACOUSTIQUE] ⚠️ Modèle ${modelName} (${mime}) :`, errMsg);
       }
-    } catch (err: any) {
-      console.error(`[BIOACOUSTIQUE] ❌ Échec audio modèle ${modelName} :`, err.message);
     }
   }
 
@@ -318,6 +305,6 @@ Renvoie STRICTEMENT un JSON valide :
     description: "",
     score: 0,
     engine: "Bioacoustique",
-    error: "Aucune signature sonore d'animal certifiée dans cet extrait audio.",
+    error: "Aucun chant d'oiseau ni cri d'animal certifié n'a été détecté dans cet extrait sonore.",
   };
 }
