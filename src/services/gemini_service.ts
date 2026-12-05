@@ -87,8 +87,8 @@ Renvoie STRICTEMENT un JSON valide :
   const activeModels = [
     "gemini-2.0-flash",
     "gemini-2.0-flash-lite",
-    "gemini-1.5-flash",
-    "gemini-1.5-pro"
+    "gemini-2.5-flash",
+    "gemini-1.5-flash"
   ];
 
   let geminiRes = null;
@@ -230,15 +230,14 @@ Renvoie STRICTEMENT un JSON valide :
 `;
 
   const cleanB64 = audioBase64.replace(/^data:audio\/\w+;base64,/, "").trim();
+  const mimeTypes = ["audio/aac", "audio/wav", "audio/mp3", "audio/m4a", "audio/ogg"];
 
-  // Accepte audio/aac, audio/wav, audio/mp3, audio/m4a
-  const mimeTypes = ["audio/aac", "audio/wav", "audio/mp3", "audio/m4a"];
-
+  // Endpoints multimodaux audio Gemini V1BETA
   const activeModels = [
     "gemini-2.0-flash",
     "gemini-2.0-flash-lite",
-    "gemini-1.5-flash",
-    "gemini-1.5-pro"
+    "gemini-2.5-flash",
+    "gemini-1.5-flash"
   ];
 
   for (const modelName of activeModels) {
