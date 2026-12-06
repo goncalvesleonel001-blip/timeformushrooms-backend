@@ -54,6 +54,7 @@ export async function analyzeFauneWithGemini(
 Tu es un EXPERT MONDIAL EN BOTANIQUE, MYCOLOGIE, ZOOLOGIE ET IDENTIFICATION DE LA NATURE.
 Examine attentivement l'image (ou les images sous plusieurs angles : Chapeau, Lames/Pores, Pied/Volva/Anneau) avec la plus haute rigueur scientifique.
 La catégorie sélectionnée par l'utilisateur dans l'application est : "${category}".
+Précisions anatomiques et pastilles sélectionnées sur le terrain : "${description}".
 
 RÈGLES STRICTES DE COHÉRENCE ET IDENTIFICATION NOMS UNIQUEMENT (SANS AUCUNE DESCRIPTION) :
 1. VÉRIFICATION IMPÉRATIVE DE LA CATÉGORIE ("${category}") :
@@ -64,10 +65,22 @@ RÈGLES STRICTES DE COHÉRENCE ET IDENTIFICATION NOMS UNIQUEMENT (SANS AUCUNE DE
      * Dans "description", laisse la chaîne vide "".
 
 2. RIGUEUR MYCOLOGIQUE ET IDENTIFICATION NOMS UNIQUEMENT :
-   - Si les photos montrent un champignon (ex: Morchella conica / Morille conique, Amanita muscaria / Amanite tue-mouche, Amanita phalloides / Amanite phalloïde, Boletus edulis / Cèpe de Bordeaux, Cantharellus cibarius / Girolle, Russula / Russule, Agaricus, etc.) :
-     * Identifie l'espèce exacte avec précision absolue en examinant le chapeau, l'hyménophore (lames/pores), l'anneau, la volve et le pied.
+   - Si les photos montrent un champignon (ex: Sarcodon imbricatus / Hydne écailleux, Hydnum repandum / Pied de mouton, Morchella conica / Morille conique, Amanita muscaria / Amanite tue-mouche, Amanita phalloides / Amanite phalloïde, Boletus edulis / Cèpe de Bordeaux, Cantharellus cibarius / Girolle, Russula / Russule, Agaricus, etc.) :
+     * Identifie l'espèce exacte avec précision absolue en examinant le chapeau, l'hyménophore (lames/pores/aiguillons), l'anneau, la volve et le pied.
      * Renvoie 'common_name' (Nom commun français exact), 'species_name' (Nom scientifique latin binomial) et 'family'.
      * NE RÉDIGE AUCUNE DESCRIPTION TEXTUELLE. Laisse obligatoirement le champ 'description' à "".
+
+3. VETO OBLIGATOIRE ET STRICT SUR LES PASTILLES TERRAIN ANATOMIQUES :
+   Si les précisions terrain ("${description}") contiennent :
+   - "Aiguillons" ou "Picots" :
+     * ÉLIMINE STRICTEMENT TOUTES LES ESPÈCES À LAMES VRAIES, À PORES OU À TUBES (ex: Lentin, Polypore, Russule, Agaric, Bolet).
+     * Tu DOIS restreindre ton identification EXCLUSIVEMENT aux champignons à hydnes / aiguillons pendants (ex: Sarcodon imbricatus / Hydne écailleux, Hydnum repandum / Pied de mouton, Hydnum rufescens, Phellodon, Auriscalpium, Hydnellum, etc.).
+   - "Tubes" ou "Pores" :
+     * ÉLIMINE STRICTEMENT les espèces à lames vraies ou à aiguillons. Restreins ton identification aux Bolets, Cèpes, Suillus, Leccinum, Gyroporus, Tylopilus et Polypores.
+   - "Plis" ou "Chanterelle" :
+     * ÉLIMINE les espèces à lames tranchantes détachables. Restreins aux Chanterelles, Girolles et Trompettes (Cantharellus, Craterellus, Pseudocraterellus).
+   - "Volve" :
+     * Restreins l'identification aux espèces possédant une volve (Amanita, Volvariella).
 
 ${geoContext}
 
